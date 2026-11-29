@@ -1,10 +1,13 @@
 package com.flagforge.flag.service;
 
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.flagforge.common.dto.PageResponse;
 import com.flagforge.common.error.AppException;
 import com.flagforge.common.error.ResourceConflictException;
 import com.flagforge.common.error.ResourceNotFoundException;
 import com.flagforge.common.tenant.TenantContext;
+import com.flagforge.evaluation.model.TargetingRule;
 import com.flagforge.flag.domain.Flag;
 import com.flagforge.flag.domain.FlagEnvironmentConfig;
 import com.flagforge.flag.domain.FlagValueValidator;
@@ -36,6 +39,7 @@ public class FlagService {
     private final FlagEnvironmentConfigRepository configRepository;
     private final ProjectRepository projectRepository;
     private final EnvironmentRepository environmentRepository;
+    private final ObjectMapper objectMapper = new ObjectMapper();
 
     public FlagService(FlagRepository flagRepository,
                        FlagEnvironmentConfigRepository configRepository,
@@ -187,6 +191,13 @@ public class FlagService {
 
         config.setEnabled(request.enabled());
         config.setValue(request.value());
+        if (request.rules() != null) {
+            try {
+                config.setRules(objectMapper.writeValueAsString(request.rules()));
+            } catch (Exception e) {
+                throw new AppException("Failed to serialize targeting rules", HttpStatus.BAD_REQUEST);
+            }
+        }
 
         try {
             FlagEnvironmentConfig saved = configRepository.saveAndFlush(config);
@@ -232,6 +243,14 @@ public class FlagService {
     }
 
     private FlagEnvironmentConfigResponse toConfigResponse(FlagEnvironmentConfig config, String flagKey, String envKey) {
+        List<TargetingRule> ruleList = List.of();
+        if (config.getRules() != null && !config.getRules().isBlank()) {
+            try {
+                ruleList = objectMapper.readValue(config.getRules(), new TypeReference<>() {});
+            } catch (Exception ignored) {
+            }
+        }
+
         return new FlagEnvironmentConfigResponse(
                 config.getId(),
                 config.getFlagId(),
@@ -240,6 +259,7 @@ public class FlagService {
                 envKey,
                 config.isEnabled(),
                 config.getValue(),
+                ruleList,
                 config.getVersion(),
                 config.getCreatedAt(),
                 config.getUpdatedAt()

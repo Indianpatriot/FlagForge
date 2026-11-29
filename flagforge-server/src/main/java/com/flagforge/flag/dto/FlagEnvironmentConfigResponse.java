@@ -1,6 +1,9 @@
 package com.flagforge.flag.dto;
 
+import com.flagforge.evaluation.model.TargetingRule;
+
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 public record FlagEnvironmentConfigResponse(
@@ -11,6 +14,7 @@ public record FlagEnvironmentConfigResponse(
         String environmentKey,
         boolean enabled,
         String value,
+        List<TargetingRule> rules,
         Long version,
         Instant createdAt,
         Instant updatedAt

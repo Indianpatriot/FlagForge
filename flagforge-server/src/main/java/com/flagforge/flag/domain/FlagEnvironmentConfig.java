@@ -32,6 +32,9 @@ public class FlagEnvironmentConfig extends BaseEntity {
     @Column(name = "value", nullable = false, columnDefinition = "TEXT")
     private String value;
 
+    @Column(name = "rules", nullable = false, columnDefinition = "jsonb")
+    private String rules = "[]";
+
     @Version
     @Column(name = "version", nullable = false)
     private Long version;
@@ -79,6 +82,14 @@ public class FlagEnvironmentConfig extends BaseEntity {
 
     public void setValue(String value) {
         this.value = value;
+    }
+
+    public String getRules() {
+        return rules;
+    }
+
+    public void setRules(String rules) {
+        this.rules = rules;
     }
 
     public Long getVersion() {
