@@ -2,6 +2,7 @@ package com.flagforge.flag.service;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.flagforge.common.cache.EnvironmentConfigChangedEvent;
 import com.flagforge.common.dto.PageResponse;
 import com.flagforge.common.error.AppException;
 import com.flagforge.common.error.ResourceConflictException;
@@ -39,16 +40,19 @@ public class FlagService {
     private final FlagEnvironmentConfigRepository configRepository;
     private final ProjectRepository projectRepository;
     private final EnvironmentRepository environmentRepository;
+    private final org.springframework.context.ApplicationEventPublisher eventPublisher;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     public FlagService(FlagRepository flagRepository,
                        FlagEnvironmentConfigRepository configRepository,
                        ProjectRepository projectRepository,
-                       EnvironmentRepository environmentRepository) {
+                       EnvironmentRepository environmentRepository,
+                       org.springframework.context.ApplicationEventPublisher eventPublisher) {
         this.flagRepository = flagRepository;
         this.configRepository = configRepository;
         this.projectRepository = projectRepository;
         this.environmentRepository = environmentRepository;
+        this.eventPublisher = eventPublisher;
     }
 
     private UUID requireCurrentTenant() {
@@ -201,6 +205,7 @@ public class FlagService {
 
         try {
             FlagEnvironmentConfig saved = configRepository.saveAndFlush(config);
+            eventPublisher.publishEvent(new EnvironmentConfigChangedEvent(env.getId(), projectId, orgId));
             return toConfigResponse(saved, flag.getKey(), env.getKey());
         } catch (OptimisticLockingFailureException e) {
             throw new ResourceConflictException("Optimistic lock conflict: config was updated by another transaction");

@@ -2,6 +2,7 @@ package com.flagforge.evaluation.service;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.flagforge.common.cache.CacheService;
 import com.flagforge.common.error.ResourceNotFoundException;
 import com.flagforge.evaluation.dto.SdkEnvironmentSnapshot;
 import com.flagforge.evaluation.dto.SdkEvaluationRequest;
@@ -22,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -30,15 +32,18 @@ public class EvaluationService {
     private final EnvironmentRepository environmentRepository;
     private final FlagRepository flagRepository;
     private final FlagEnvironmentConfigRepository configRepository;
+    private final CacheService cacheService;
     private final RuleEvaluator ruleEvaluator = new RuleEvaluator();
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     public EvaluationService(EnvironmentRepository environmentRepository,
                              FlagRepository flagRepository,
-                             FlagEnvironmentConfigRepository configRepository) {
+                             FlagEnvironmentConfigRepository configRepository,
+                             CacheService cacheService) {
         this.environmentRepository = environmentRepository;
         this.flagRepository = flagRepository;
         this.configRepository = configRepository;
+        this.cacheService = cacheService;
     }
 
     @Transactional(readOnly = true)
@@ -81,6 +86,12 @@ public class EvaluationService {
 
     @Transactional(readOnly = true)
     public SdkEnvironmentSnapshot getEnvironmentSnapshot(UUID environmentId) {
+        String cacheKey = "flagforge:snapshot:" + environmentId;
+        Optional<SdkEnvironmentSnapshot> cached = cacheService.get(cacheKey, SdkEnvironmentSnapshot.class);
+        if (cached.isPresent()) {
+            return cached.get();
+        }
+
         Environment env = environmentRepository.findById(environmentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Environment not found"));
 
@@ -118,6 +129,8 @@ public class EvaluationService {
             ));
         }
 
-        return new SdkEnvironmentSnapshot(env.getKey(), maxVersion, flagMap);
+        SdkEnvironmentSnapshot snapshot = new SdkEnvironmentSnapshot(env.getKey(), maxVersion, flagMap);
+        cacheService.put(cacheKey, snapshot, java.time.Duration.ofMinutes(5));
+        return snapshot;
     }
 }
