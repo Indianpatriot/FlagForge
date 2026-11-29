@@ -11,6 +11,7 @@ import com.flagforge.project.dto.CreateEnvironmentRequest;
 import com.flagforge.project.dto.EnvironmentResponse;
 import com.flagforge.project.repository.EnvironmentRepository;
 import com.flagforge.project.repository.ProjectRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,10 +24,14 @@ public class EnvironmentService {
 
     private final ProjectRepository projectRepository;
     private final EnvironmentRepository environmentRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
-    public EnvironmentService(ProjectRepository projectRepository, EnvironmentRepository environmentRepository) {
+    public EnvironmentService(ProjectRepository projectRepository,
+                              EnvironmentRepository environmentRepository,
+                              ApplicationEventPublisher eventPublisher) {
         this.projectRepository = projectRepository;
         this.environmentRepository = environmentRepository;
+        this.eventPublisher = eventPublisher;
     }
 
     private UUID requireCurrentTenant() {
@@ -80,6 +85,7 @@ public class EnvironmentService {
                 apiKey.sha256Hash()
         );
         Environment saved = environmentRepository.save(env);
+        eventPublisher.publishEvent(new com.flagforge.project.event.EnvironmentCreatedEvent(saved.getProjectId(), saved.getId(), saved.getOrganizationId()));
 
         return new EnvironmentResponse(
                 saved.getId(),
