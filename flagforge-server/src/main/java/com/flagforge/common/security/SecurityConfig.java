@@ -49,7 +49,11 @@ public class SecurityConfig {
                                 "/api/v1/auth/**",
                                 "/api/v1/ping",
                                 "/actuator/health",
-                                "/actuator/info"
+                                "/actuator/info",
+                                "/actuator/prometheus",
+                                "/swagger-ui/**",
+                                "/swagger-ui.html",
+                                "/v3/api-docs/**"
                         ).permitAll()
                         .requestMatchers("/api/v1/sdk/**").hasRole("SDK_CLIENT")
                         .anyRequest().authenticated()
