@@ -204,8 +204,14 @@ public class FlagService {
         }
 
         try {
+            String beforeJson = "{\"enabled\":" + config.isEnabled() + ",\"value\":\"" + config.getValue() + "\"}";
             FlagEnvironmentConfig saved = configRepository.saveAndFlush(config);
+            String afterJson = "{\"enabled\":" + saved.isEnabled() + ",\"value\":\"" + saved.getValue() + "\"}";
+
             eventPublisher.publishEvent(new EnvironmentConfigChangedEvent(env.getId(), projectId, orgId));
+            eventPublisher.publishEvent(new com.flagforge.audit.event.AuditEvent(
+                    orgId, projectId, "user", "UPDATE", "FLAG_CONFIG", saved.getId().toString(), beforeJson, afterJson
+            ));
             return toConfigResponse(saved, flag.getKey(), env.getKey());
         } catch (OptimisticLockingFailureException e) {
             throw new ResourceConflictException("Optimistic lock conflict: config was updated by another transaction");

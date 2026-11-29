@@ -114,6 +114,9 @@ public class EnvironmentService {
         environment.setApiKeyPrefix(newApiKey.prefix());
         environment.setApiKeyHash(newApiKey.sha256Hash());
         Environment saved = environmentRepository.save(environment);
+        eventPublisher.publishEvent(new com.flagforge.audit.event.AuditEvent(
+                orgId, projectId, "admin", "ROTATE_KEY", "ENVIRONMENT", saved.getId().toString(), null, "{\"prefix\":\"" + saved.getApiKeyPrefix() + "\"}"
+        ));
 
         return new EnvironmentResponse(
                 saved.getId(),
