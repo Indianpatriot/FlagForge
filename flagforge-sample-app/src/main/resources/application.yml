@@ -1,0 +1,10 @@
+server:
+  port: 8081
+
+flagforge:
+  base-url: http://localhost:8080
+  api-key: ff_dev_sample_api_key_placeholder
+  poll-interval: 10s
+  default-values:
+    premium-greeting: "false"
+    experimental-api: "true"
